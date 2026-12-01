@@ -617,3 +617,7 @@
       config:
         reasoningEffort: max
         visibleModels: [deepseek-flash]
+
+    # DeepSeek model routes and web providers ask this service for the API key or the account sign-in of each request.
+    - id: deepseek-auth
+      name: '@deepseek-ai/dsh-deepseek-auth'
