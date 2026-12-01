@@ -1974,3 +1974,57 @@ draft-attachment-retention ? draft 保留面缺失
 **未完成、已定位但本次回退的尝试**
 - `CompactionItem` 的 `openCompaction` 请求流程：实现后 `compaction-item` 5 failed → 3 passed/3 failed（净 +2），但 `chat-view` 的 `renders /compact as one stateful disclosure` 回归 1 项，已回退。**下一步只需解决该回归即可一次性拿下。**
 - `retryInFlight`：`turnOpen` 作代理过宽（一增一减），`turnProcess` 无该信号，需查 `useChat`/chat store。
+
+# 面向下一版发布的缺口清单（长程视图）
+
+**发布定义**：DSHU 下一版 = 基于 dsh 0.2.3-alpha.3 的移植完成，保留十二项自有能力，通过类型/构建/快照三道门，且已知限制有明确清单。以下按「离发布多远」排序，而非按测试数量排序。
+
+## P0 — 不解决就无法称其为「基于 alpha.3 的版本」
+
+- **内核 pin 缺失**：仓库仅有 `kernel/0.2.3-alpha.2/{source.json,dshu.patch,verification}`，**没有 `kernel/0.2.3-alpha.3/`**。需要产出 alpha.3 的 `source.json`（上游 commit/sha256）、重新生成 `dshu.patch`、以及 `verification` 记录。
+- **`product.json` 仍指向 alpha.2**：`upstreamVersion: 0.2.3-alpha.2`、`upstreamCommit: b9eae02a14…`。二者必须与新的 pin 同步，否则版本声明与实际内核不符。
+- **`dshu.patch` 未针对 alpha.3 重新生成**：现有补丁是按 alpha.2 生成的，alpha.3 上很可能不再干净应用；需要重建并验证可应用性。
+- **类型门未过**：客户端聚合 **130** 条类型错误（起点 413）。`build:check` 会因此失败。
+- **全包运行时基线未知**：已实测 `ui-chat` **27 failed / 1045 passed**、`ui-conversation` **37 failed / 954 passed**；其余客户端包尚未跑过，发布前必须按包建立完整基线。
+
+## P1 — 影响用户可见行为的功能缺口
+
+- **`ui-chat` 压缩预览请求流程**（`compaction-item` 5 项）：`openCompaction` 的一次在飞、忙碌、失败重试、卸载/换 seq 取消均未实现。
+- **`ui-chat` 重试行的剩余形态**（`chat-branch-tails` 4 项）：两项压缩标记、尺寸变体、`retryInFlight`（真正的「请求在飞」信号尚未找到）。
+- **`ui-conversation` 草稿召回**（`composer-history` 10 项）：撤销历史 3 项需改走 `applyEdit`/`PASTE_TAG`；键盘 7 项需确认选区新鲜度。
+- **`ui-conversation` 其余**（input-bar 6、skeleton 5、end-reserve-styles 4）：未逐项定位。
+- **`ui-chat` 其余**（`conversation-node-definitions` 2 提示卡片语义、`chat-apply` 3、`apply-inject` 3、`chat-view` 3）。
+- **`quota-notice` 7 项**：额度通知链路三相缺失（facet 声明在、无人传 `facets`、门禁恒假），**生产环境同样不工作**。
+
+## P2 — 需要在发布前拍板或补齐的项
+
+- **`ui-connector-account`（8 项）**：Host 远程 `connectorAccounts` 不在本仓，需决定是补齐还是从本版排除。
+- **文案缺口**：`ui-schedule` 的 33 键 × 8 语言；`compaction.preamble/sidebar` 已补但 ja/es/fr/de/ru/pt 为本次新写、建议术语复核；`ui-settings-general`、`ui-plugin-manager` 等零散键。
+- **`draft` 保留面缺失**：`SessionRetainFacetMap` 只注册了 `conversation`，草稿侧的引用保留未实现，卸载后附件保留不会被释放。
+- **`CurrentVersionRow` / `DesktopChannelRow` 拆分**：测试仍按合并版写，需确认是有意拆分还是合并意外。
+- **`ComposerBarProps` 泛型收窄**：组件已非泛型，测试仍断言 `renderSlot` 按声明 children 收窄——是恢复能力还是放弃该保证。
+- **`SessionInputDeps` 的 `session` / `composerBlock`**：引用插入所需的数据来源，当前测试传入但契约无此成员。
+
+## P3 — 发布工程质量门（顺序执行）
+
+- `pnpm run typecheck` 与 `build:check`（依赖 P0 的类型收敛）。
+- `pnpm run test`（全量单测）与 `test:coverage`（CI 覆盖率门）。
+- `pnpm run test:snapshot`：系统提示夹具 164 条需按 alpha.3 重录（`test:snapshot:record` 需密钥；`test:snapshot:refresh` 会写入未净化路径，禁用）。
+- `pnpm run test:expected` 与 `test:gui`。
+- `pnpm run lint`、`hygiene`、`duplication`。
+- **安装包**：Windows 已有 `DSHU-Installers/2026.11.30.0`；macOS 与 Linux 安装器本版尚未产出。
+
+## P4 — 十二项自有能力的回归确认（发布前逐项手测）
+
+四模式与模式锁、旁问（含计费归属主会话）、随问、额度/余额曲线、输入预测、跨对话记忆、写作资料、REA、破甲与 prompt-appends、插件管理/代理面板、语音输入、目标保护。
+
+其中旁问、破甲、插件管理在历次合并中最易丢失，需优先手测。
+
+## 建议的推进顺序
+
+1. **接 alpha.3 pin**（P0 第四条链路）：这是版本身份的根，且能立刻暴露补丁冲突。
+2. **收类型到 0**（P0），因为 `build:check` 是构建门的硬条件。
+3. **按包建运行时基线**（P0 最后一条），把「已知失败」变成数字。
+4. **攻 P1 的三大块**：压缩预览请求流程、重试行、草稿召回。
+5. **拍板 P2 的四项决策**，未纳入的写进发布说明的已知限制。
+6. **跑 P3 全部门禁 + 出三平台安装包**，最后做 P4 手测。
