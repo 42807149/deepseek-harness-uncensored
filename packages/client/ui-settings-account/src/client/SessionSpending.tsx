@@ -22,7 +22,9 @@ const occupancy = (window: SpendWindow): number => (window.spent + window.reserv
  * only when its owner asks for the full footer, as the side panel does.
  */
 export function SessionSpending(props: PropsRuntime<'conversation.composer.dock'> & InjectFace<SpendingInjected> & PropsLocale<'settings.account'>) {
-  return props.occurrence === 'embedded' && props.footer !== true ? null : <MainSessionSpending {...props} />
+  // A side conversation shares its parent's bill, which that conversation's own
+  // footer already reports; the composer of a side conversation shows no reading.
+  return props.occurrence === 'embedded' ? null : <MainSessionSpending {...props} />
 }
 
 function MainSessionSpending({ sessionId, occurrence, useSession, useSessions, useProjection, useResource, useSpending, t }:

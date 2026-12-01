@@ -103,12 +103,12 @@ it('bills a side conversation to the conversation it was opened from', () => {
     useResource: (address: string) => { addresses.push(address); return { status: 'live' as const, value: cost } },
     t: makeTranslate(en),
   } as Parameters<typeof SessionSpending>[0]
-  render(<SessionSpending {...props} occurrence="embedded" footer />)
+  render(<SessionSpending {...props} occurrence="main" />)
   expect(addresses.every(address => address.startsWith(`dsh-resource://session-cost/${parentId}`))).toBe(true)
   expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.07' })).toBeTruthy()
 })
 
-it('shows the shared bill but not the quota state in an embedded footer', () => {
+it('keeps every reading out of a side conversation composer', () => {
   const cost = { total: 0.04, requests: 1, unpricedRequests: 0, points: [{ time: 1000, total: 0.04 }] }
   const props = { sessionId: SessionId('cost-side'), useSession: bindSnapshotSelector(createSnapshotStore({ blank: false, running: false })),
     useSpending: bindSnapshotSelector(createSnapshotStore<SpendingState>({ failed: false, saving: false, toast: null, data: {
@@ -120,10 +120,9 @@ it('shows the shared bill but not the quota state in an embedded footer', () => 
     useResource: () => ({ status: 'live' as const, value: cost, failure: undefined }), t: makeTranslate(en),
   } as Parameters<typeof SessionSpending>[0]
   const view = render(<SessionSpending {...props} occurrence="embedded" footer />)
-  // A side conversation reports the bill it shares with its parent and leaves
-  // the quota state to the conversation the user opened.
-  expect(screen.getByRole('button', { name: 'Conversation cost: ￥0.04' })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: 'Spending limits: Off' })).toBeNull()
+  // A side conversation shares its parent's bill, and that conversation's own
+  // footer already reports it; the side composer shows neither reading.
+  expect(screen.queryByRole('button', { name: /^(Conversation cost|Spending limits):/u })).toBeNull()
   // Every other embedded occurrence keeps the readings out of its composer.
   view.rerender(<SessionSpending {...props} occurrence="embedded" />)
   expect(screen.queryByRole('button', { name: /^(Conversation cost|Spending limits):/u })).toBeNull()
