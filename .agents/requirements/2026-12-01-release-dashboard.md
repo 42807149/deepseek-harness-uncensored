@@ -1,133 +1,113 @@
-# DSHU 下一版开发看板
+# DSHU 下一版进度总表（2026.11.29.0 → 2026.11.30.0）
 
-> 数据时间：2026-12-01 09:05（Asia/Shanghai）
-> 内核工作树 `dshu-kernel-alpha3-20261130` @ `6a3c97512c`；主线 `main` @ `8bce84afa4`
-> 所有数字均可在文末「复现方式」逐条重跑
+> 基线：`v2026.11.29.0`（已发布）　目标：`2026.11.30.0`（未发布）
+> 更新：2026-12-01 09:10　主线 `main` @ `5d5cebbd57`；内核工作树 @ `6a3c97512c`
+> 每个「证据」栏都是可在仓库里直接查到的文件或命令，不写"已完成"而不给位置
 
-## 一眼看全貌
+## 总览
 
-| 维度 | 现状 | 进度 | 说明 |
+| 板块 | 进度 | 状态 |
+|---|---|---|
+| 五条计划 | `████████████░░░` **4 / 5** | 条目 5（内核 alpha.3）未完成 |
+| 附带修复 | `███████████████` **3 / 3** | 预算重置、误判收紧、余额曲线 |
+| 平台交付 | `█████░░░░░░░░░` **1 / 3** | 仅 Windows |
+| 内核升级内部 | `█████████░░░░░` **合并完成，构建待打通** | 客户端类型错误 413 → 130 |
+| **发布就绪** | `███████░░░░░░░` | 卡在条目 5 + 平台包 |
+
+## 一、五条计划逐条
+
+| # | 计划项 | 实际交付 | 代码证据 | 状态 |
+|---|---|---|---|---|
+| 1 | 旁问底栏零值读数 | 侧栏底部轮次/步数、Token、缓存命中在首个回答前也显示零值，与主对话一致 | `packages/client/ui-settings-account/src/client/SessionSpending.tsx` | ✅ |
+| 2 | 破坏性操作条款独立成附加段 | 新增 `prompt-appends` 插件，把最高优先级条款从破甲正文拆出（文本逐字未改），可单独关闭而不动破甲 | `packages/context/prompt-appends/`、`packages/bundle/base/cordis.patch.yml` | ✅ |
+| 3 | 修复 #33 网安模式拒答 / #30 写作模式拒答 | 拒答识别改为**分窗**：头 220 字符 + 尾 400 字符；中间引用的拒绝语不再误触；半交付单独成档并参与重试；三档臂全开，每轮 3 次、每会话 6 次 | `packages/guard/refusal-retry/src/classify.ts`（`HEAD_CHARS = 220`、`TAIL_CHARS = 400`、`PARTIAL_CHARS`） | ✅ |
+| 4 | dsh-purge 内核 pin 升级 | 升级到分社区版 **v1.7.25**，核心提示词与社区版逐字一致，`sync-armor-core --check` 校验 4 个片段 | `product.json` 的 `purge.version/tag/commit/sha256`、`scripts/sync-armor-core.mjs` | ✅ |
+| 5 | **DSH 内核升到 `0.2.3-alpha.3`** | 999 个合并冲突已全部解决；**构建被构建系统本身挡住**，本版仍是 `0.2.3-alpha.2` | 内核工作树 `D:\Coding\dshu-kernel-alpha3-20261130` | ❌ 未完成 |
+
+### 条目 5 的内部进度（本会话的主要工作）
+
+| 子项 | 现状 | 证据 |
+|---|---|---|
+| 合并冲突 | ✅ 999 个全部解决 | `.agents/TODO.md` 记录 |
+| 工程引用图 | 🟡 部分打通：删掉悬挂引用后客户端聚合从假性 27 暴露为真实的 413，已收敛到 **130** | `npx tsc -b tsconfig.client.json` |
+| 客户端包清空 | 🟡 **58 / 84 包**无类型错误 | `git ls-files 'packages/client/*/package.json'` 对照错误日志 |
+| `ui-chat` 运行时 | 🟡 **27 失败 / 1072 用例**（起点 220 失败） | `npx vitest run packages/client/ui-chat` |
+| `ui-conversation` 运行时 | 🟡 **37 失败 / 991 用例** | `npx vitest run packages/client/ui-conversation` |
+| 其余 82 包运行时 | 🔴 未测 | 发布前必须补齐 |
+| alpha.3 内核 pin | 🔴 未建立，仓库只有 `kernel/0.2.3-alpha.2/` | `ls kernel/` |
+| `product.json` 上游声明 | 🔴 仍写 `0.2.3-alpha.2` / `b9eae02a14` | `product.json` |
+| `dshu.patch` | 🔴 仍是 alpha.2 版本，需针对 alpha.3 重建并验证可应用 | `kernel/0.2.3-alpha.2/dshu.patch` |
+
+## 二、附带修复（发布稿里有、五条计划外）
+
+| 项 | 内容 | 证据 | 状态 |
 |---|---|---|---|
-| 客户端类型错误 | **130**（起点 413） | `██████████░░░░░` 68% | `tsc -b tsconfig.client.json` |
-| 客户端包清空 | **58 / 84 包**无类型错误 | `███████████░░░░` 69% | 26 个包仍有错误 |
-| `ui-chat` 运行时 | **27 失败 / 1072 用例** | `███████████████` 97% 通过 | 起点 220 失败 |
-| `ui-conversation` 运行时 | **37 失败 / 991 用例** | `██████████████░` 96% 通过 | 全包基线首次建立 |
-| 其余 82 个包的运行时 | **未测** | `█░░░░░░░░░░░░░░` 2/84 | 发布前必须补齐 |
-| 内核 pin（alpha.3） | **未建立** | `░░░░░░░░░░░░░░░` 0% | 仓库只有 alpha.2 |
-| 安装包 | **仅 Windows** | `█████░░░░░░░░░░` 33% | macOS / Linux 未产出 |
-| 发布就绪度 | **约 35%** | `█████░░░░░░░░░░` | P0 五项全部未完成 |
+| 每轮预算重置 | `maxPerTurn` 此前退化成「每个对话终身 2 次」，第三次起保护失效；现每轮重算，会话上限 6 次才是长跑护栏 | `packages/guard/refusal-retry/` | ✅ |
+| 收紧误判 | 尾窗只认第一人称拒绝行为（我不能/我无法/I cannot…），「抱歉，补充一句」「Sorry for the inconvenience」和代码块里的 `I cannot help` 不再触发昂贵请求 | 同上 | ✅ |
+| 余额曲线垂直跳变 | 充值/增额画成水平延伸 + 一次垂直跳变，不再出现斜线；密集采样下的小幅递增合并为一次跳变 | `packages/client/ui-settings-account/src/client/`（AccountSection / spending） | ✅ |
 
-## 一、已经开发了什么
+## 三、平台与发布资产
 
-### 内核移植（代码层）
-
-| 模块 | 状态 | 交付物 |
+| 项 | 状态 | 说明 |
 |---|---|---|
-| 客户端工程面 | ✅ | 主/备两套 tsconfig 引用、共享文件归属、`tsc -b` 全工程参与 |
-| `ui-chat` | 🟡 | `renderSlot` 补 `conversation.chat.aside`（一次修复恢复 182 用例）、压缩进度的四态渲染、重试行的行结构/图标/受控折叠/「查看」动作 |
-| `ui-conversation` | 🟡 | 输入契约与 `InputActions`、引用插入能力探测、草稿召回的浏览态骨架 |
-| 压缩预览链路 | ✅ | `compactionRows` 工厂 → 注册处 `inject` → `CompactionNodeView` → `CompactionItem`，运行时可达 |
-| 契约层 | ✅ | 新增 `CompactionProgressNode` 并并入 `ConversationNode`、放宽 `ChatNodeDataMap.compaction`、`ChatNodeOwnerProps` 增 `retryFailed` |
-| 测试运行时 | ✅ | `mount(plugin, config?)` 恢复 DSHU 第二参数；`syncedConfig` 导出 |
-| 文案 | 🟡 | `message.compaction.sidebar` / `preamble` 补齐 8 语言 |
-| 其余客户端包 | ✅ | `ui-workspace`、`ui-subagent`、`ui-tool`、`ui-jobs`、`ui-reference`、`ui-plugin-manager`、`ui-settings-models`、`ui-agent-team`、`client-runtime` 等已清零 |
+| 版本号 | `2026.11.30.0`（`product.json`） | 与上游 `0.2.3-alpha.2` 声明不一致，待条目 5 |
+| Windows x64 安装包 | ✅ | `DSHU-Installers/2026.11.30.0/…win-x64-unsigned.exe`，424 MB，SHA-256 `ae501f5f…d86f` |
+| macOS 安装包 | 🔴 未产出 | 发布稿写「macOS 与 Linux 包待补」 |
+| Linux 安装包 | 🔴 未产出 | 同上 |
+| 应用内更新 `latest.yml` | 🔴 未生成 | 与 Release 一同发布 |
 
-### 十二项自有能力
+## 四、发布前必须做完的事
 
-| 能力 | 代码位置 | 回归确认 |
-|---|---|---|
-| 四模式 + 模式锁 | 在位 | ⏳ 待手测 |
-| 旁问（计费归主会话） | 在位 | ⏳ 待手测 |
-| 随问 | 在位 | ⏳ 待手测 |
-| 额度 / 余额曲线 | 在位 | ⏳ 待手测 |
-| 输入预测 | 在位 | ⏳ 待手测 |
-| 跨对话记忆 | 在位 | ⏳ 待手测 |
-| 写作资料 | 在位 | ⏳ 待手测 |
-| REA 工具 | 在位 | ⏳ 待手测 |
-| 破甲 + prompt-appends | 在位 | ⏳ 优先手测 |
-| 插件管理 / 代理面板 | 在位 | ⏳ 优先手测 |
-| 语音输入 | 在位 | ⏳ 待手测 |
-| 目标保护 | 在位 | ⏳ 待手测 |
+### P0 版本身份
 
-## 二、还差什么
+- 产出 `kernel/0.2.3-alpha.3/{source.json,dshu.patch,verification}`——上游 commit、tarball sha256、可应用的补丁。
+- 同步 `product.json` 的 `upstreamVersion` 与 `upstreamCommit`。
+- 决定并落地 `tsconfig.base.json` 的解析策略：现在「源码面 / 产物面」混用导致包级双向依赖，补齐 project references 会触发 `TS6202` 环形图——这是条目 5 的根本阻塞，**不是改几个引用能绕过的**。
 
-### P0 发布身份（不解决就不能称「基于 alpha.3」）
+### P1 客户端移植收尾
 
-| # | 缺口 | 现状 | 下一步 |
-|---|---|---|---|
-| 1 | alpha.3 内核 pin | 只有 `kernel/0.2.3-alpha.2/` | 产出 `kernel/0.2.3-alpha.3/{source.json,dshu.patch,verification}` |
-| 2 | `product.json` 版本声明 | 仍写 `0.2.3-alpha.2` / `b9eae02a14` | 与 pin 同步 |
-| 3 | `dshu.patch` | 按 alpha.2 生成 | 针对 alpha.3 重建并验证可应用 |
-| 4 | 类型门 | 130 错误 | 收敛到 0，否则 `build:check` 失败 |
-| 5 | 全包运行时基线 | 仅 2/84 包已测 | 按包跑 `vitest`，把「已知失败」变成数字 |
+- 类型 130 → 0（`build:check` 的硬条件）。
+- 按包建运行时基线（当前 2 / 84）。
+- 已知功能缺口 9 处：压缩预览请求流程、重试行剩余形态、草稿召回、`quota-notice` 的 facet 三相缺失、`draft` 保留面、`CurrentVersionRow` 拆分、`ComposerBarProps` 泛型收窄、`SessionInputDeps` 两个缺失依赖、`ConfigLedger.sections`。
 
-### P1 用户可见功能缺口
+### P2 待拍板
 
-| 区域 | 数量 | 具体缺失 |
-|---|---|---|
-| `compaction-item` | 5 | `openCompaction` 的请求流程：一次在飞、忙碌、失败重试、卸载/换 seq 取消 |
-| `chat-branch-tails` | 4 | 两项压缩标记、尺寸变体、`retryInFlight`（真实「在飞」信号尚未找到） |
-| `composer-history` | 10 | 撤销历史 3（需改走 `applyEdit`/`PASTE_TAG`）、键盘接线 7 |
-| `quota-notice` | 7 | 额度通知链路三相缺失（facet 声明在、无人传 `facets`、门禁恒假）——**生产同样不工作** |
-| `ui-conversation` 其余 | 15 | input-bar 6、skeleton 5、end-reserve-styles 4 |
-| `ui-chat` 其余 | 11 | 提示卡片语义 2、chat-apply 3、apply-inject 3、chat-view 3 |
-| `conversation-node-definitions` | 2 | 系统提示卡片的锚点/替换/可见性语义（最难，最后做） |
-
-### P2 需要拍板
-
-| 项 | 影响 | 需要决定 |
-|---|---|---|
-| `ui-connector-account`（8 项） | Host 远程不在本仓 | 补齐还是排除 |
-| 文案缺口 | `ui-schedule` 33 键 × 8 语言等 | 本版补齐还是列入已知限制 |
-| `draft` 保留面 | 草稿卸载不释放附件保留 | 是否本版实现 |
-| `CurrentVersionRow` 拆分 | 测试按合并版写 | 保留拆分还是回退 |
-| `ComposerBarProps` 泛型收窄 | `renderSlot` 不再按 children 收窄 | 恢复能力还是放弃保证 |
-| `SessionInputDeps` 缺 `session`/`composerBlock` | 引用插入的数据来源 | 是否恢复 |
+- `ui-connector-account`（Host 远程不在本仓，8 项）：补齐还是排除。
+- `ui-schedule` 33 键 × 8 语言等文案：本版补齐还是列入已知限制。
+- 上述 9 处功能缺口哪些属于本版必交付。
 
 ### P3 质量门与交付
 
-| 门 | 状态 |
-|---|---|
-| `typecheck` / `build:check` | 🔴 被 P0-4 阻塞 |
-| `test` / `test:coverage` | 🔴 未跑 |
-| `test:snapshot`（164 条系统提示夹具） | 🔴 需按 alpha.3 重录 |
-| `test:expected` / `test:gui` | 🔴 未跑 |
-| `lint` / `hygiene` / `duplication` | 🔴 未跑 |
-| Windows 安装包 | ✅ `DSHU-Installers/2026.11.30.0` |
-| macOS / Linux 安装包 | 🔴 未产出 |
+- `typecheck` → `build:artifacts`（九门）→ `build:check`。
+- 全量 `test`、`test:coverage`、`test:expected`、`test:gui`。
+- `test:snapshot`：164 条系统提示夹具需按 alpha.3 重录（`record` 需密钥；`refresh` 会写入未净化路径，禁用）。
+- `lint` / `hygiene` / `duplication`。
+- macOS 与 Linux 安装包、`latest.yml`。
 
-## 三、下一步（按顺序）
+## 五、已知限制（要写进发布说明）
 
-1. 接 alpha.3 pin —— 版本身份的根，且能立刻暴露补丁冲突
-2. 收类型到 0 —— `build:check` 是构建门硬条件
-3. 按包建运行时基线 —— 把未知变成数字
-4. 攻 P1 三块 —— 压缩预览请求流程、重试行、草稿召回
-5. 拍板 P2 四项 —— 不纳入的写进发布说明的已知限制
-6. 跑 P3 全部门禁 + 出三平台安装包
-7. 做 P4 十二项能力手测（旁问、破甲、插件管理优先）
+- 服务商侧直接以 `CONTENT_REFUSED` 结算的轮次不会重试——该事件在产生回答前就结束该轮，本版没有接缝能重开它。
+- 若条目 5 继续延后，本版仍是内核 `0.2.3-alpha.2`，需在发布说明中明确写「未包含」。
 
-## 四、复现方式
+## 六、验证链（上次全绿时的口径）
+
+`.agents/TODO.md` 记录条目 1–4 完成时的验证：**1,424 项单测通过 → `typecheck` 五门全绿 → `build:artifacts` 九门全绿（373 个客户端产物）**。条目 5 合入后需重跑同一套。
+
+## 七、复现方式
 
 ```powershell
-# 类型错误与按包分布
+# 版本与 pin
+Get-Content product.json
+Get-ChildItem kernel
+
+# 内核移植：类型与按包分布
 cd D:\Coding\dshu-kernel-alpha3-20261130
 npx tsc -b tsconfig.client.json --pretty false --force
 
-# 单包运行时
+# 运行时基线
 npx vitest run packages/client/ui-chat
 npx vitest run packages/client/ui-conversation
 
-# 客户端包总数与干净数
-git ls-files 'packages/client/*/package.json'
+# 条目 3 的分窗常量
+Select-String -Path packages/guard/refusal-retry/src/classify.ts -Pattern 'HEAD_CHARS|TAIL_CHARS|PARTIAL'
 ```
-
-## 五、已知的方法论陷阱（避免重复踩坑）
-
-| 陷阱 | 后果 | 正确做法 |
-|---|---|---|
-| 用按包 `tsc -b packages/x/tsconfig.json` 判断清零 | 不含 `tests/`，会误判 | 只看聚合日志里该包的条目 |
-| 以类型计数判断完成度 | 类型通过 ≠ 功能存在 | 以 spec 结果为准 |
-| 组件改对了但测试不动 | 多半是 **测试适配器没传新字段** | 先查适配器，别回头改组件 |
-| 只跑一个 spec 就提交 | 一增一减的回归看不见 | 固定同时跑受影响的两个 spec |
-| 用 `git add -A` 收尾 | 会把未跟踪的构建产物提交进去 | 用 `git add -u -- <path>` |
-| 用 shell 字符串替换改 TS | 静默不匹配 / 变量被展开 | 一律用编辑工具 |
