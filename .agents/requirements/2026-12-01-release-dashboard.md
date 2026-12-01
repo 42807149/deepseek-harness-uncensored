@@ -111,3 +111,19 @@ npx vitest run packages/client/ui-conversation
 # 条目 3 的分窗常量
 Select-String -Path packages/guard/refusal-retry/src/classify.ts -Pattern 'HEAD_CHARS|TAIL_CHARS|PARTIAL'
 ```
+
+## 内核 alpha.3 推进记录（2026-12-01 11:50）
+
+**已完成**
+- 用「alpha.3 为底 + DSHU 增量逐文件三方合并」生成合并树（commit `2664a7a804`，位于内核工作区）。
+- 该树 **typecheck 五门全过**（Host Typert / host 编译器 / client 编译器 / host 聚合 / client 聚合）。
+- 产出 `kernel/0.2.3-alpha.3/{dshu.patch, source.json}`；`prepare-kernel-candidate.mjs` materialize 校验通过，tree `918db9e8` 与记录一致。
+- 脚本改为从 `product.json` 读取内核版本，不再硬编码。
+
+**采纳到产品仓还差两步（均已试通一半）**
+1. 依赖对齐：alpha.3 的 `packages/experimental/im*` 依赖本仓不存在的 `cordis-plugin-im-core` / `cordis-plugin-http`。移除这组实验包后 `pnpm install` 成功（1741 包，35s）。
+2. 配置对齐：`tsconfig.host.json` 需要为 alpha.3 新包补 paths 映射（报错示例：`@deepseek-ai/dsh-tool-registry-ptc` 需映射到 `packages/core/tool-registry-ptc/src/index.ts`）。
+
+**当前状态**：产品仓已回退到 `791e0710fd`，`typecheck` 5/5、`install` 正常，主分支可构建。内核候选未启用（`product.json` 仍为 alpha.2）。
+
+**Windows 包**：`2026.12.01.0` 已产出（424 MB，sha256 `6a9c96148a585e30fa6cec46ba67c5941daa6834629210cb1d33b3fd4baad467`），含旁问确认/中断与指示灯修正。
