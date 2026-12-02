@@ -73,9 +73,11 @@
 | 项目 | 当前结果 | 依据 |
 |---|---|---|
 | 内核版本 | 已推送主线仍为 alpha.2。alpha.3 的完整源码、锁文件和内核补丁待整体验证，当前不能标记为完全吸收 | `git show origin/main:product.json` |
+| 旁问日志兼容性 | 对同一组内存中的 V4 日志头，主线和候选都接受省略 `origin` 或使用 `subagent`，都拒绝未知值。候选另接受 `side`，当前主线会报告格式错误。仍需与旧安装共用数据时，应先处理读取兼容性，再决定何时写入新标记 | `packages/session/session-format-v3-to-v4/src/validation.ts` |
 | 定时任务接收外部输入 | 本地候选的服务缺少 `submit`。单独运行指定任务投递用例，调用时报告 `test.service.submit is not a function` | `packages/schedule/schedule/tests/source-delivery.spec.ts` |
 | Web 会话事件跟随 | Host 测试通过 22 项。Chromium 活跃会话用例连续三次断开并恢复 WebSocket，每次均收到新快照，随后收到与 Host 序号一致的重命名事件。侧栏显示了新标题，输入框保留了未发送的草稿 | `packages/api/session-controller/tests/transport.host.spec.ts`、`apps/web/tests/connection-recovery.e2e.ts` |
 | 会话 ZIP 导出 | 导出指定会话时只沿委派的子代理关系递归。可单独导出旁问及其子代理；附件按本次归档实际收录的日志引用收集 | `packages/session-query/session-log-export/tests/archive.host.spec.ts`、[归档迁移说明](../../docs/upgrade-guide/v0.2.3-alpha.2/session-export-descendants/guide.zh.md) |
+| 富文本引用 | 已接入原开发分支的跨文档选区处理。来自另一同源文档的段落和表格可按可见文本引用；跨消息选择与隐藏内容仍受原有限制 | `packages/client/ui-chat/tests/text-selection.client.spec.tsx`、`apps/web/tests/quote-foreign-document.e2e.ts` |
 | 插件设置页 | 上游 alpha.3 的 `ConfigLedger` 提供 `sections`，原开发分支末端和本地候选均缺此成员。此前列为缺口的 `CurrentVersionRow` 已有实现和注册入口 | `packages/client/ui-plugin-manager/src/client/config-ledger.ts`、`packages/client/ui-settings-general/src/client/index.ts` |
 | 两项主线既有差异 | 插件列表显示了测试期望隐藏的持久终端插件。DeepSeek 提供方显示 `DeepSeek`，测试期望 `DeepSeek API`。两项都在 alpha.2 主线代码和 alpha.3 候选复现 | `packages/client/ui-plugin-manager/tests/components.client.spec.tsx`、`packages/llm/llm-deepseek/tests/runtime.spec.ts` |
 | 可选 SQLite 后端 | 已在本地恢复。后端测试通过 486 项、跳过 11 项，另有 21 项 JSONL/SQLite 分叉测试通过。候选 SQLite 提供者沿用 `supportsDeletion = false`，选择它的部署会收到 `session/delete-unsupported`。默认 JSONL 提供者支持永久删除 | `packages/session/session-persistence-sqlite/src/persistence.ts`、`packages/api/session-controller/src/deletion.ts` |
