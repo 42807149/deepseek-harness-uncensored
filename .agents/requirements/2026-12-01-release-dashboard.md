@@ -57,14 +57,14 @@
 
 ### 原开发分支吸收情况
 
-截至已推送的 `main@a113838b0c`，原开发分支尚未完全合入。以原分支合并时的 DSHU 产品快照 `839f560a5c` 为基线，原分支末端 `038cee8767` 一共改动 6,856 个路径。对同一组路径，逐一比较 Git 对象 ID、文件模式及路径是否存在，结果如下。
+截至已推送的 `main@df85ef4cb0`，原开发分支尚未完全合入。以原分支合并时的 DSHU 产品快照 `839f560a5c` 为基线，原分支末端 `038cee8767` 一共改动 6,856 个路径。对同一组路径，逐一比较 Git 对象 ID、文件模式及路径是否存在，结果如下。
 
 | 对照位置 | 与原分支末端完全一致 | 仍与移植前基线一致 | 与两者均不同 |
 |---|---:|---:|---:|
-| GitHub 主线 `a113838b0c` | 1 | 6,815 | 40 |
-| 该次推送后的本地暂存区 | 6,644 | 67 | 145 |
+| GitHub 主线 `df85ef4cb0` | 1 | 6,807 | 48 |
+| 该次推送后的本地暂存区 | 6,636 | 67 | 153 |
 
-主线唯一完全相同的路径是内核跟踪策略文档。手工整合的 ZIP 导出范围、JSONL 分叉写入和输入框代码落在“与两者均不同”一栏。这些数字计量文件内容，不代表功能完成率。暂存区数字只反映当时的本地索引，排除未暂存的编辑。
+主线唯一完全相同的路径是内核跟踪策略文档。手工整合的 ZIP 导出范围、JSONL 分叉写入、输入历史召回和富文本引用代码落在“与两者均不同”一栏。功能是否可用见下表的验收结果。暂存区数字只反映当时的本地索引，排除未暂存的编辑。
 
 持有原开发提交的本地仓库可用 `git diff --no-renames --name-only 839f560a5c 038cee8767` 列出比较范围，再用 `git ls-tree -r` 查看三个提交的条目，或用 `git ls-files --stage` 查看本地索引。同一路径的移除和新增分别按缺失和存在比较。
 
@@ -74,6 +74,7 @@
 |---|---|---|
 | 内核版本 | 已推送主线仍为 alpha.2。alpha.3 的完整源码、锁文件和内核补丁待整体验证，当前不能标记为完全吸收 | `git show origin/main:product.json` |
 | 旁问日志兼容性 | 对同一组内存中的 V4 日志头，主线和候选都接受省略 `origin` 或使用 `subagent`，都拒绝未知值。候选另接受 `side`，当前主线会报告格式错误。仍需与旧安装共用数据时，应先处理读取兼容性，再决定何时写入新标记 | `packages/session/session-format-v3-to-v4/src/validation.ts` |
+| 会话持久化类型目录 | 在干净的 `df85ef4cb0` 上运行 `pnpm --silent run verify-persistence-changes --json`，7 个源文件与同目录的编译声明造成 9 条重复登记。隔离核验中排除 158 对已确认的声明和源码映射后，检查继续运行，发现 11 个事件类型合计 34 处差异。其中 13 处需要兼容性审查。这组差异在改动旁问日志头之前就已存在 | `scripts/gen-persistence-catalog.ts`、`docs/persistence-schema.json` |
 | 定时任务接收外部输入 | 本地候选的服务缺少 `submit`。单独运行指定任务投递用例，调用时报告 `test.service.submit is not a function` | `packages/schedule/schedule/tests/source-delivery.spec.ts` |
 | Web 会话事件跟随 | Host 测试通过 22 项。Chromium 活跃会话用例连续三次断开并恢复 WebSocket，每次均收到新快照，随后收到与 Host 序号一致的重命名事件。侧栏显示了新标题，输入框保留了未发送的草稿 | `packages/api/session-controller/tests/transport.host.spec.ts`、`apps/web/tests/connection-recovery.e2e.ts` |
 | 会话 ZIP 导出 | 导出指定会话时只沿委派的子代理关系递归。可单独导出旁问及其子代理；附件按本次归档实际收录的日志引用收集 | `packages/session-query/session-log-export/tests/archive.host.spec.ts`、[归档迁移说明](../../docs/upgrade-guide/v0.2.3-alpha.2/session-export-descendants/guide.zh.md) |
@@ -81,7 +82,14 @@
 | 插件设置页 | 上游 alpha.3 的 `ConfigLedger` 提供 `sections`，原开发分支末端和本地候选均缺此成员。此前列为缺口的 `CurrentVersionRow` 已有实现和注册入口 | `packages/client/ui-plugin-manager/src/client/config-ledger.ts`、`packages/client/ui-settings-general/src/client/index.ts` |
 | 两项主线既有差异 | 插件列表显示了测试期望隐藏的持久终端插件。DeepSeek 提供方显示 `DeepSeek`，测试期望 `DeepSeek API`。两项都在 alpha.2 主线代码和 alpha.3 候选复现 | `packages/client/ui-plugin-manager/tests/components.client.spec.tsx`、`packages/llm/llm-deepseek/tests/runtime.spec.ts` |
 | 可选 SQLite 后端 | 已在本地恢复。后端测试通过 486 项、跳过 11 项，另有 21 项 JSONL/SQLite 分叉测试通过。候选 SQLite 提供者沿用 `supportsDeletion = false`，选择它的部署会收到 `session/delete-unsupported`。默认 JSONL 提供者支持永久删除 | `packages/session/session-persistence-sqlite/src/persistence.ts`、`packages/api/session-controller/src/deletion.ts` |
+| 原候选中的网安自动化流程 | 本轮提交保留主线现有实现。针对真实目标自动规避拒答的候选改动未同步，也未验收 | 原候选 `038cee8767` 与主线 `df85ef4cb0` 的本轮提交范围 |
 | 完整回归 | 已有会话恢复、分叉、Windows 安装验收和构建证据。此前的全量测试在中断前出现失败，另有部分测试依赖 Unix。完整候选仍缺全量通过的记录 | `pnpm run test`、`pnpm run build` |
+
+### Windows 用户目录误删防护
+
+12 月 2 日事故中，PowerShell 对只读变量的赋值失败后继续执行，后续递归删除指向用户目录。3,411,489 是删除前枚举到的条目数，实际删除数量无法据此确定。
+
+在 `main@df85ef4cb0` 中，[开发规则](../../AGENTS.md#destructive-operations)要求先核对目标绝对路径、所属临时根和条目数；[基础配置](../../packages/bundle/base/cordis.patch.yml)也加载了破坏性操作提示。事故会话日志已经丢失，无法确认当时的审批决定、实际加载的提示或 Windows 沙箱权限。仍缺少执行层在这类赋值失败后阻止后续删除的验收证据。
 
 ### 客户端差异
 
