@@ -59,13 +59,25 @@
 |---|---|---|
 | 内核版本 | 已推送主线仍为 alpha.2。alpha.3 的完整源码、锁文件和内核补丁待整体验证，当前不能标记为完全吸收 | `git show origin/main:product.json` |
 | 定时任务接收外部输入 | 本地候选的服务缺少 `submit`。单独运行指定任务投递用例，调用时报告 `test.service.submit is not a function` | `packages/schedule/schedule/tests/source-delivery.spec.ts` |
-| Web 会话事件跟随 | 本地候选的跟随用例在准备环境时读取 `fiber` 失败，尚未验证客户端能从当前游标持续收到后续事件 | `packages/api/session-controller/tests/transport.host.spec.ts` |
+| Web 会话事件跟随 | Host 测试通过 22 项。Chromium 活跃会话用例连续三次断开并恢复 WebSocket，每次均收到新快照，随后收到与 Host 序号一致的重命名事件。侧栏显示了新标题，输入框保留了未发送的草稿 | `packages/api/session-controller/tests/transport.host.spec.ts`、`apps/web/tests/connection-recovery.e2e.ts` |
+| 会话 ZIP 导出 | 导出指定会话时只沿委派的子代理关系递归。可单独导出旁问及其子代理；附件按本次归档实际收录的日志引用收集 | `packages/session-query/session-log-export/tests/archive.host.spec.ts`、[归档迁移说明](../../docs/upgrade-guide/v0.2.3-alpha.2/session-export-descendants/guide.zh.md) |
 | 插件设置页 | 上游 alpha.3 的 `ConfigLedger` 提供 `sections`，原开发分支末端和本地候选均缺此成员。此前列为缺口的 `CurrentVersionRow` 已有实现和注册入口 | `packages/client/ui-plugin-manager/src/client/config-ledger.ts`、`packages/client/ui-settings-general/src/client/index.ts` |
 | 两项主线既有差异 | 插件列表显示了测试期望隐藏的持久终端插件。DeepSeek 提供方显示 `DeepSeek`，测试期望 `DeepSeek API`。两项都在 alpha.2 主线代码和 alpha.3 候选复现 | `packages/client/ui-plugin-manager/tests/components.client.spec.tsx`、`packages/llm/llm-deepseek/tests/runtime.spec.ts` |
-| 可选 SQLite 后端 | 已在本地恢复。后端测试通过 486 项、跳过 11 项，另有 21 项 JSONL/SQLite 分叉测试通过。该后端尚未推入主线 | `packages/session/session-persistence-sqlite/`、`packages/session/session-persistence-jsonl/tests/segment-fork-source.spec.ts` |
+| 可选 SQLite 后端 | 已在本地恢复。后端测试通过 486 项、跳过 11 项，另有 21 项 JSONL/SQLite 分叉测试通过。候选 SQLite 提供者沿用 `supportsDeletion = false`，选择它的部署会收到 `session/delete-unsupported`。默认 JSONL 提供者支持永久删除 | `packages/session/session-persistence-sqlite/src/persistence.ts`、`packages/api/session-controller/src/deletion.ts` |
 | 完整回归 | 已有会话恢复、分叉、Windows 安装验收和构建证据。此前的全量测试在中断前出现失败，另有部分测试依赖 Unix。完整候选仍缺全量通过的记录 | `pnpm run test`、`pnpm run build` |
 
-压缩预览、重试行、草稿召回、额度提示、连接器账号联调和定时任务多语言覆盖仍待逐项核对。旧清单中的数量尚未按当前源码重算。
+### 客户端差异
+
+以下对照使用上游 `dsh-v0.2.3-alpha.3`（`841f76d3c5`）和本地候选。原开发分支末端 `038cee8767` 的压缩标记、草稿输入、插件设置登记和定时任务页与本地候选对应文件一致。
+
+| 项目 | 当前用户能做什么，还缺什么 | 代码或复验入口 |
+|---|---|---|
+| 压缩摘要 | 事件自带摘要时可以展开；只有摘要序号时按钮禁用。上游可以根据序号按需读取正文 | `packages/client/ui-chat/src/client/chat/CompactionItem.tsx` |
+| 草稿及引用 | 输入框缺少上下键召回历史提示词的 `recallHistory` 接线。引用文本会检查会话是否移除、子代理是否可继续、输入框是否被阻止。草稿附件在会话卸载时释放的两个用例已通过；上游独立的 `draft` 保留机制仍未接入 | `packages/client/ui-conversation/src/client/input/facade.ts`、`input/hub.ts`、`tests/service-orchestration.client.spec.ts` |
+| 输入栏扩展类型 | 本地 `ComposerBarProps` 固定列举子槽位。上游允许扩展组件用泛型缩小可访问的子槽位集合 | `packages/client/ui-conversation/src/client/contract/slots.ts` |
+| 重试行与额度提示 | 重试行可展开查看延迟和错误信息，对应用例通过。额度提示的实时发布、保持、关闭和卸载等 7 项测试全部通过。与上游各状态的视觉一致性仍待核对 | `packages/client/ui-chat/tests/chat-branch-tails.client.spec.tsx`、`tests/quota-notice.client.spec.tsx` |
+| 连接器账号 | Host 注册服务和客户端页面均已存在，6 项 Host 用例及 16 项组件用例通过。本轮使用测试账号服务，真实连接器登录链路仍待验收 | `packages/client/ui-connector-account/tests/registry.host.spec.ts`、`tests/components.client.spec.tsx` |
+| 定时任务推荐 | 候选的空列表提供手动创建入口。上游的推荐卡片、插图及对应词典尚未移入；上游 8 种语言各有 33 个 `recommend.*` 键 | `packages/client/ui-schedule/src/client/TaskManagerPage.tsx`、上游同目录的 `ScheduleRecommendations.tsx` 和 `recommendation-locales.ts` |
 
 ## 五、已知限制（要写进发布说明）
 
