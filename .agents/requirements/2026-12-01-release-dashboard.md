@@ -73,7 +73,7 @@
 | 项目 | 当前用户能做什么，还缺什么 | 代码或复验入口 |
 |---|---|---|
 | 压缩摘要 | 事件自带摘要时可以展开；只有摘要序号时按钮禁用。上游可以根据序号按需读取正文 | `packages/client/ui-chat/src/client/chat/CompactionItem.tsx` |
-| 草稿及引用 | 输入框缺少上下键召回历史提示词的 `recallHistory` 接线。引用文本会检查会话是否移除、子代理是否可继续、输入框是否被阻止。草稿附件在会话卸载时释放的两个用例已通过；上游独立的 `draft` 保留机制仍未接入 | `packages/client/ui-conversation/src/client/input/facade.ts`、`input/hub.ts`、`tests/service-orchestration.client.spec.ts` |
+| 草稿及引用 | 空输入框支持用上下方向键浏览当前会话已加载的用户提示词，逐步撤销；已输入文本和待发送附件会保留。引用文本会检查会话状态与输入框阻止条件。会话卸载时会释放草稿附件；上游独立的 `draft` 保留机制仍待接入 | `packages/client/ui-conversation/src/client/input/facade.ts`、`packages/client/ui-conversation/tests/composer-history.client.spec.ts`、`apps/web/tests/composer-history.e2e.ts` |
 | 输入栏扩展类型 | 本地 `ComposerBarProps` 固定列举子槽位。上游允许扩展组件用泛型缩小可访问的子槽位集合 | `packages/client/ui-conversation/src/client/contract/slots.ts` |
 | 重试行与额度提示 | 重试行可展开查看延迟和错误信息，对应用例通过。额度提示的实时发布、保持、关闭和卸载等 7 项测试全部通过。与上游各状态的视觉一致性仍待核对 | `packages/client/ui-chat/tests/chat-branch-tails.client.spec.tsx`、`tests/quota-notice.client.spec.tsx` |
 | 连接器账号 | Host 注册服务和客户端页面均已存在，6 项 Host 用例及 16 项组件用例通过。本轮使用测试账号服务，真实连接器登录链路仍待验收 | `packages/client/ui-connector-account/tests/registry.host.spec.ts`、`tests/components.client.spec.tsx` |
