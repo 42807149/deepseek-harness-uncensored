@@ -31,7 +31,7 @@ kind: "package-reference"
 
 ### 何时选择
 
-当消费方受益于每会话一份产物——导航、外部工具或可逐行读取的原始日志——时选择此后端。内置 profile 默认使用此提供者。[SQLite 提供者](../session-persistence-sqlite/README.zh.md) 是独立插件，在首次打开时导入现有 JSONL 历史。后端把会话保存在部署控制的根下：项目本地、共享、临时或集中式。
+当消费方受益于每会话一份产物——导航、外部工具或可逐行读取的原始日志——时选择此后端。内置 profile 默认使用此提供者。[SQLite 提供者](https://github.com/deepseek-ai/deepseek-harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/session/session-persistence-sqlite/README.md) 是独立插件，在首次打开时导入现有 JSONL 历史。后端把会话保存在部署控制的根下：项目本地、共享、临时或集中式。
 
 ### 最小配置
 
@@ -50,7 +50,7 @@ kind: "package-reference"
 | `compression` | `'zstd'` | 物理编码：`'zstd'` 带校验和帧，或 `'none'` 换行分隔 UTF-8 文本 |
 | `listConcurrency` | `3` | 同时进行的目录、header 与 stat 读取上限，由该后端所有并发的列举共用 |
 
-JSONL fork 创建会把提供的子会话历史复制到子文件，再返回写句柄；它不读取父会话文件。读取打开会等待本进程中正在关闭的写者排空后，再读取该会话历史；排空失败会停止打开。
+创建分叉时，JSONL 会先保存传入的子会话历史及其继承的事件数量，再返回写句柄。即使首个新回合开始前就关闭写句柄，子会话也可以重新打开。在本进程的写句柄关闭期间发起读取，会等待最后一批缓冲事件写入完成。写入失败时，读取操作会报告该错误。
 
 实时事件的写入批处理不是配置：批处理窗口是该 seam 在每个写句柄内部的调度策略。
 

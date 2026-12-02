@@ -381,6 +381,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
   async create(header: SessionHeader, options?: SessionPersistenceCreateOptions): Promise<SessionHandle> {
     options?.signal?.throwIfAborted()
     const snapshot = materializeCreateHeader(header)
+    const seed = options?.parentSource?.events
     if (await isRetiredSession(this.root, snapshot.id)) this.deleted.add(snapshot.id)
     if (this.deleted.has(snapshot.id)) throw new SessionAlreadyExistsError(snapshot.id)
     // Fail fast on a seeded/cut mismatch with the exact refusal the header
@@ -399,7 +400,19 @@ export class JsonlSessionPersistence extends SessionPersistence {
     // session leaves no filesystem footprint at all.
     if (this.deleted.has(snapshot.id)) throw new SessionAlreadyExistsError(snapshot.id)
     this.tracker.registerCreated(snapshot, inheritedEventCount)
-    return this.tracker.adopt(new JsonlSessionHandle(this, snapshot.id, snapshot, 'write', { cursor: 0, materialized: false, inheritedEventCount }))
+    const handle = this.tracker.adopt(new JsonlSessionHandle(this, snapshot.id, snapshot, 'write', {
+      cursor: 0, materialized: false, inheritedEventCount,
+    }))
+    if (seed === undefined) return handle
+    try {
+      if (seed.length === 0) await handle.flush(options)
+      else await handle.append(seed, options)
+      return handle
+    } catch (error: unknown) {
+      try { await handle.close() }
+      catch (closeError: unknown) { throw new AggregateError([error, closeError], 'Fork creation and handle cleanup failed') }
+      throw error
+    }
   }
 
   /**
@@ -413,6 +426,7 @@ export class JsonlSessionPersistence extends SessionPersistence {
     this.assertReadable(id)
     options?.signal?.throwIfAborted()
     await this.ensureRootEncoding()
+    if (access === 'read') await this.tracker.closeCompletion(id)
     options?.signal?.throwIfAborted()
     const pending = this.tracker.pendingOf(id)
     if (access === 'read') {
